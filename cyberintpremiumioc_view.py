@@ -35,7 +35,9 @@ def _enrichment_view(all_app_runs, context, template, param_key):
                 {
                     "indicator_value": param.get(param_key, ""),
                     "data": enrichment,
-                    "data_json": json.dumps(enrichment, indent=2, sort_keys=True) if enrichment else "",
+                    "data_json": json.dumps(enrichment, indent=2, sort_keys=True)
+                    if enrichment
+                    else "",
                 }
             )
     return template

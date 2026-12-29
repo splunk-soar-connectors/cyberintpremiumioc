@@ -66,7 +66,9 @@ class CyberintpremiumiocConnector(BaseConnector):
             "X-Integration-Version": app_json.get("app_version"),
         }
 
-    def _make_rest_call(self, endpoint, action_result, headers=None, params=None, data=None, json=None, method="get"):
+    def _make_rest_call(
+        self, endpoint, action_result, headers=None, params=None, data=None, json=None, method="get"
+    ):
         """
         Helper function to make REST calls for the connector. Authenticates via the
         `access_token` cookie as required by the Check Point EM ThreatCloud APIs.
@@ -78,7 +80,9 @@ class CyberintpremiumiocConnector(BaseConnector):
             try:
                 request_func = getattr(requests, method.lower())
             except AttributeError:
-                return action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, f"Invalid method: {method}"
+                ), None
 
             all_headers = self._get_custom_headers()
             if headers:
@@ -115,14 +119,18 @@ class CyberintpremiumiocConnector(BaseConnector):
                 try:
                     resp_json = response.json()
                     detail = resp_json.get("detail") or resp_json.get("error") or resp_json
-                    error_message = f"Error from server. Status Code: {response.status_code}. Error: {detail}"
+                    error_message = (
+                        f"Error from server. Status Code: {response.status_code}. Error: {detail}"
+                    )
                 except ValueError:
                     error_message = f"Error from server. Status Code: {response.status_code}. Error: {response.text}"
 
             return action_result.set_status(phantom.APP_ERROR, error_message), None
 
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, f"Error making REST call: {e!s}"), None
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Error making REST call: {e!s}"
+            ), None
 
     @staticmethod
     def _parse_jsonl(text):
@@ -141,7 +149,9 @@ class CyberintpremiumiocConnector(BaseConnector):
     def _enrich_indicator(self, action_result, indicator_type, indicator_value):
         """Call the premium enrichment endpoint for a single IOC."""
         body = {"type": indicator_type, "value": indicator_value}
-        return self._make_rest_call(IOC_ENRICHMENT_ENDPOINT, action_result, json=body, method="post")
+        return self._make_rest_call(
+            IOC_ENRICHMENT_ENDPOINT, action_result, json=body, method="post"
+        )
 
     def _handle_test_connectivity(self, param):
         """
@@ -164,7 +174,9 @@ class CyberintpremiumiocConnector(BaseConnector):
 
         indicator_value = (param.get(param_key) or "").strip()
         if not indicator_value:
-            return action_result.set_status(phantom.APP_ERROR, f"Parameter '{param_key}' is required")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Parameter '{param_key}' is required"
+            )
 
         ret_val, response = self._enrich_indicator(action_result, indicator_type, indicator_value)
         if phantom.is_fail(ret_val):
@@ -283,7 +295,9 @@ class CyberintpremiumiocConnector(BaseConnector):
             "hasCve": ioc.get("has_cve"),
             "hasCampaign": ioc.get("has_campaign"),
         }
-        cef.update({key: value for key, value in optional_fields.items() if value not in (None, "", [])})
+        cef.update(
+            {key: value for key, value in optional_fields.items() if value not in (None, "", [])}
+        )
 
         return {
             "name": f"{indicator_type} - {indicator_value}",
@@ -310,11 +324,15 @@ class CyberintpremiumiocConnector(BaseConnector):
         resume_offset = 0
         if poll_now:
             added_after = (now - timedelta(days=POLL_NOW_LOOKBACK_DAYS)).isoformat()
-            self.save_progress(f"POLL NOW: ingesting the last {POLL_NOW_LOOKBACK_DAYS} day(s); checkpoint will not advance")
+            self.save_progress(
+                f"POLL NOW: ingesting the last {POLL_NOW_LOOKBACK_DAYS} day(s); checkpoint will not advance"
+            )
         elif self._state.get(FEED_STATE_CURSOR_KEY):
             added_after = self._state[FEED_STATE_CURSOR_KEY]
             resume_offset = self._as_positive_int(self._state.get(FEED_STATE_OFFSET_KEY)) or 0
-            self.save_progress(f"Resuming ingestion from checkpoint: {added_after} (offset {resume_offset})")
+            self.save_progress(
+                f"Resuming ingestion from checkpoint: {added_after} (offset {resume_offset})"
+            )
         else:
             added_after = (now - timedelta(days=FEED_FIRST_FETCH_DAYS)).isoformat()
             self.save_progress(f"First run: ingesting the last {FEED_FIRST_FETCH_DAYS} days")
@@ -360,7 +378,9 @@ class CyberintpremiumiocConnector(BaseConnector):
                 "pagination": {"limit": limit, "offset": offset},
                 "sort": {"field": "added_to_feed", "direction": "asc"},
             }
-            ret_val, iocs = self._make_rest_call(IOC_FEED_JSONL_ENDPOINT, action_result, json=body, method="post")
+            ret_val, iocs = self._make_rest_call(
+                IOC_FEED_JSONL_ENDPOINT, action_result, json=body, method="post"
+            )
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
 
@@ -370,7 +390,11 @@ class CyberintpremiumiocConnector(BaseConnector):
             page_start = offset
             for index, ioc in enumerate(iocs):
                 date_str = self._ioc_feed_date(ioc, default_date_str)
-                if max_containers and date_str not in container_cache and len(container_cache) >= max_containers:
+                if (
+                    max_containers
+                    and date_str not in container_cache
+                    and len(container_cache) >= max_containers
+                ):
                     # This record was not handled; resume from it next time.
                     next_offset = page_start + index
                     truncated = True
@@ -378,7 +402,9 @@ class CyberintpremiumiocConnector(BaseConnector):
 
                 container_id = self._get_daily_container(date_str, container_cache)
                 if not container_id:
-                    return action_result.set_status(phantom.APP_ERROR, "Failed to create or find container for IOC feed")
+                    return action_result.set_status(
+                        phantom.APP_ERROR, "Failed to create or find container for IOC feed"
+                    )
 
                 artifact = self._build_artifact(ioc, container_id)
                 if artifact:
@@ -386,7 +412,9 @@ class CyberintpremiumiocConnector(BaseConnector):
                     total_iocs += 1
                 else:
                     skipped_iocs += 1
-                    self.debug_print(f"Skipping unsupported or incomplete IOC: {ioc.get('indicator_type')}")
+                    self.debug_print(
+                        f"Skipping unsupported or incomplete IOC: {ioc.get('indicator_type')}"
+                    )
 
                 next_offset = page_start + index + 1
 
@@ -399,7 +427,9 @@ class CyberintpremiumiocConnector(BaseConnector):
             offset += limit
 
         if truncated:
-            self.save_progress("Ingestion limit reached; remaining IOCs will be picked up by the next poll")
+            self.save_progress(
+                "Ingestion limit reached; remaining IOCs will be picked up by the next poll"
+            )
 
         # Advance the checkpoint only after a full successful scheduled pass. A run
         # cut short by a limit keeps the same window start and records how far into
