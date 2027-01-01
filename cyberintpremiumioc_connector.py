@@ -1,4 +1,4 @@
-# File: cyberintpremiumioc_connector.py
+# This source file is cyberintpremiumioc_connector.py.
 #
 # Copyright (c) 2025-2026 Splunk Inc.
 #

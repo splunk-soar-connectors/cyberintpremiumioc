@@ -1,4 +1,4 @@
-# File: cyberintpremiumioc_view.py
+# This source file is cyberintpremiumioc_view.py.
 #
 # Copyright (c) 2025-2026 Splunk Inc.
 #
